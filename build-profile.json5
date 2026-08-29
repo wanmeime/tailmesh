@@ -1,0 +1,50 @@
+{
+  "app": {
+    "signingConfigs": [
+      {
+        "name": "default",
+        "type": "HarmonyOS",
+        "material": {
+          "certpath": "C:\\Users\\PC\\.ohos\\config\\default_GoVerify_qqFZdwGdUgArq0y8eGVZrL3ARY-_WMQCgqWg5tsPccw=.cer",
+          "keyAlias": "debugKey",
+          "keyPassword": "0000001BEA116053C542DB57CD9A43C1E88197B6BB8E639B560C48F443F113D32E9A27C19DBC3597CE808A",
+          "profile": "C:\\Users\\PC\\.ohos\\config\\default_GoVerify_qqFZdwGdUgArq0y8eGVZrL3ARY-_WMQCgqWg5tsPccw=.p7b",
+          "signAlg": "SHA256withECDSA",
+          "storeFile": "C:\\Users\\PC\\.ohos\\config\\default_GoVerify_qqFZdwGdUgArq0y8eGVZrL3ARY-_WMQCgqWg5tsPccw=.p12",
+          "storePassword": "0000001BC0317550B33D48EDCFA93A3E6035F6F4B0D44A357FA69C0561D0876E22C5E69757FCA68574D614"
+        }
+      }
+    ],
+    "products": [
+      {
+        "name": "default",
+        "signingConfig": "default",
+        "compatibleSdkVersion": "5.0.0(12)",
+        "runtimeOS": "HarmonyOS",
+        "targetSdkVersion": "6.1.1(24)"
+      }
+    ],
+    "buildModeSet": [
+      {
+        "name": "debug"
+      },
+      {
+        "name": "release"
+      }
+    ]
+  },
+  "modules": [
+    {
+      "name": "entry",
+      "srcPath": "./entry",
+      "targets": [
+        {
+          "name": "default",
+          "applyToProducts": [
+            "default"
+          ]
+        }
+      ]
+    }
+  ]
+}

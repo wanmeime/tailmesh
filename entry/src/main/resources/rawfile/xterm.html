@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <link rel="stylesheet" href="xterm.css">
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    html, body { background: #000; overflow: hidden; height: 100%; width: 100%; }
+    body { display: flex; flex-direction: column; }
+    #terminal { flex: 1; width: 100%; min-height: 0; }
+    .xterm { height: 100%; padding: 2px; }
+    .xterm-viewport { background: #000 !important; overflow-y: auto !important; }
+
+    /* 虚拟键盘 */
+    #vkeyboard {
+      flex-shrink: 0;
+      background: #1a1a1a;
+      border-top: 1px solid #444;
+      padding: 4px 2px;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    .kb-row {
+      display: flex;
+      justify-content: space-around;
+      margin-bottom: 3px;
+    }
+    .kb-row:last-child { margin-bottom: 0; }
+    .kb-key {
+      flex: 1;
+      height: 36px;
+      margin: 0 2px;
+      background: #2a2a2a;
+      color: #ddd;
+      border: 1px solid #555;
+      border-radius: 4px;
+      font-size: 13px;
+      font-family: monospace;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: background 0.1s;
+    }
+    .kb-key:active { background: #555; }
+    .kb-key.active { background: #4488ff; border-color: #66aaff; color: #fff; }
+
+    /* 字体大小提示 */
+    #font-hint {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      background: rgba(0,0,0,0.8);
+      color: #fff;
+      font-size: 20px;
+      padding: 10px 30px;
+      border-radius: 8px;
+      z-index: 9999;
+      display: none;
+      pointer-events: none;
+    }
+  </style>
+  <script src="xterm.js"></script>
+  <script src="addon-fit.js"></script>
+</head>
+<body>
+  <div id="terminal"></div>
+  <div id="font-hint"></div>
+
+  <!-- 虚拟功能键盘 -->
+  <div id="vkeyboard">
+    <div class="kb-row">
+      <div class="kb-key" data-key="esc">ESC</div>
+      <div class="kb-key" data-key="tab">Tab</div>
+      <div class="kb-key" data-key="ctrl">Ctrl</div>
+      <div class="kb-key" data-key="alt">Alt</div>
+      <div class="kb-key" data-key="~">~</div>
+      <div class="kb-key" data-key="/">/</div>
+      <div class="kb-key" data-key="|">|</div>
+      <div class="kb-key" data-key="-">-</div>
+    </div>
+    <div class="kb-row">
+      <div class="kb-key" data-key="left">&larr;</div>
+      <div class="kb-key" data-key="down">&darr;</div>
+      <div class="kb-key" data-key="up">&uarr;</div>
+      <div class="kb-key" data-key="right">&rarr;</div>
+      <div class="kb-key" data-key="home">Home</div>
+      <div class="kb-key" data-key="end">End</div>
+      <div class="kb-key" data-key="pgup">PgUp</div>
+      <div class="kb-key" data-key="pgdn">PgDn</div>
+    </div>
+  </div>
+
+  <script>
+    // ===== 终端初始化 =====
+    var fontSize = 14;
+    var term = new Terminal({
+      fontFamily: 'Courier New, monospace',
+      fontSize: fontSize,
+      cols: 80,
+      rows: 24,
+      cursorBlink: true,
+      scrollback: 5000,
+      convertEol: false,
+    });
+    var fitAddon = new FitAddon.FitAddon();
+    term.loadAddon(fitAddon);
+    term.open(document.getElementById('terminal'));
+
+    // 延迟 fit，确保 Web 组件已完成布局
+    setTimeout(function() { fitAddon.fit(); }, 100);
+    setTimeout(function() { fitAddon.fit(); }, 300);
+
+    // 窗口大小变化时重新 fit
+    window.addEventListener('resize', function() {
+      fitAddon.fit();
+      notifyResize();
+    });
+
+    function notifyResize() {
+      if (window.napiBridge && window.napiBridge.onResize) {
+        window.napiBridge.onResize(term.cols, term.rows);
+      }
+    }
+
+    // ===== 用户输入 → SSH =====
+    term.onData(function(data) {
+      if (window.napiBridge && window.napiBridge.onInput) {
+        window.napiBridge.onInput(data);
+      }
+    });
+
+    // ===== SSH 输出 → 终端（base64 编码）=====
+    window.writeToTerminal = function(b64data) {
+      try {
+        var binary = atob(b64data);
+        var bytes = new Uint8Array(binary.length);
+        for (var i = 0; i < binary.length; i++) {
+          bytes[i] = binary.charCodeAt(i);
+        }
+        term.write(bytes);
+      } catch(e) {
+        console.error('writeToTerminal error:', e);
+      }
+    };
+
+    // ===== 双指捏合调整字体大小 =====
+    var pinchDist = 0;
+    var fontHintEl = document.getElementById('font-hint');
+    var fontHintTimer = null;
+
+    function showFontHint() {
+      fontHintEl.textContent = '\u5b57\u53f7 ' + fontSize + 'px';
+      fontHintEl.style.display = 'block';
+      if (fontHintTimer) clearTimeout(fontHintTimer);
+      fontHintTimer = setTimeout(function() {
+        fontHintEl.style.display = 'none';
+      }, 800);
+    }
+
+    function setFontSize(newSize) {
+      fontSize = Math.max(8, Math.min(32, newSize));
+      term.setOption('fontSize', fontSize);
+      fitAddon.fit();
+      notifyResize();
+      showFontHint();
+    }
+
+    document.addEventListener('touchstart', function(e) {
+      if (e.touches.length === 2) {
+        var dx = e.touches[0].clientX - e.touches[1].clientX;
+        var dy = e.touches[0].clientY - e.touches[1].clientY;
+        pinchDist = Math.sqrt(dx * dx + dy * dy);
+      }
+    }, { passive: true });
+
+    document.addEventListener('touchmove', function(e) {
+      if (e.touches.length === 2 && pinchDist > 0) {
+        var dx = e.touches[0].clientX - e.touches[1].clientX;
+        var dy = e.touches[0].clientY - e.touches[1].clientY;
+        var newDist = Math.sqrt(dx * dx + dy * dy);
+        var ratio = newDist / pinchDist;
+        if (ratio > 1.1 || ratio < 0.9) {
+          var newSize = Math.round(fontSize * ratio);
+          if (newSize !== fontSize) {
+            setFontSize(newSize);
+            pinchDist = newDist;
+          }
+        }
+      }
+    }, { passive: true });
+
+    document.addEventListener('touchend', function(e) {
+      if (e.touches.length < 2) {
+        pinchDist = 0;
+      }
+    }, { passive: true });
+
+    // ===== 虚拟键盘 =====
+    var ctrlActive = false;
+    var altActive = false;
+    var ctrlEl = document.querySelector('.kb-key[data-key="ctrl"]');
+    var altEl = document.querySelector('.kb-key[data-key="alt"]');
+
+    // 按键映射：key → 发送到终端的字符串
+    var keyMap = {
+      'esc':   '\x1b',
+      'tab':   '\t',
+      'left':  '\x1b[D',
+      'right': '\x1b[C',
+      'up':    '\x1b[A',
+      'down':  '\x1b[B',
+      'home':  '\x1b[H',
+      'end':   '\x1b[F',
+      'pgup':  '\x1b[5~',
+      'pgdn':  '\x1b[6~',
+      '~':     '~',
+      '/':     '/',
+      '|':     '|',
+      '-':     '-',
+    };
+
+    document.querySelectorAll('.kb-key').forEach(function(btn) {
+      btn.addEventListener('click', function() {
+        var key = btn.getAttribute('data-key');
+
+        // Ctrl 切换
+        if (key === 'ctrl') {
+          ctrlActive = !ctrlActive;
+          ctrlEl.classList.toggle('active', ctrlActive);
+          return;
+        }
+        // Alt 切换
+        if (key === 'alt') {
+          altActive = !altActive;
+          altEl.classList.toggle('active', altActive);
+          return;
+        }
+
+        var data = keyMap[key];
+        if (data) {
+          // 如果 Ctrl 激活，对单字符键发送 Ctrl+char
+          if (ctrlActive && data.length === 1) {
+            var code = data.charCodeAt(0);
+            if (code >= 97 && code <= 122) {
+              // a-z 对应 Ctrl+A 到 Ctrl+Z
+              data = String.fromCharCode(code - 96);
+            } else if (code >= 64 && code <= 95) {
+              // @-_ 对应 Ctrl+2 到 Ctrl+6
+              data = String.fromCharCode(code - 64);
+            }
+          }
+          // 直接发送到 SSH（不写入本地显示，SSH 回传后由 writeToTerminal 显示）
+          if (window.napiBridge && window.napiBridge.onInput) {
+            window.napiBridge.onInput(data);
+          }
+          // 取消修饰键（一次性使用）
+          if (ctrlActive) { ctrlActive = false; ctrlEl.classList.remove('active'); }
+          if (altActive) { altActive = false; altEl.classList.remove('active'); }
+        }
+      });
+    });
+
+    // ===== 聚焦终端 =====
+    term.focus();
+    document.getElementById('terminal').addEventListener('click', function() {
+      term.focus();
+    });
+
+    // ===== 通知 ArkTS 终端就绪 =====
+    if (window.napiBridge && window.napiBridge.onReady) {
+      window.napiBridge.onReady();
+    }
+  </script>
+</body>
+</html>

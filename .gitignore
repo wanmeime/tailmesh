@@ -1,0 +1,33 @@
+﻿# 签名文件（敏感）
+certs/*.p12
+certs/*.cer
+certs/*.p7b
+certs/*.csr
+
+# 构建产物
+build/
+entry/build/
+entry/.cxx/
+.hvigor/
+build.log
+
+# 依赖
+node_modules/
+oh_modules/
+entry/oh_modules/
+
+# IDE / 工具配置
+.idea/
+.codeartsdoer/
+.codegraph/
+.arts/
+.merkle-snapshot.json
+
+# 临时文件
+*.tmp
+*.log
+*.bak
+
+# 系统文件
+.DS_Store
+Thumbs.db
