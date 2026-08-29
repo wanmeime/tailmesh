@@ -2,8 +2,8 @@
 
 > Tailscale for HarmonyOS NEXT — 在鸿蒙设备上运行 Tailscale 协议客户端
 
-![向导](screenshots/01_wizard.jpeg)
-![已连接](screenshots/07_connected.jpeg)
+![向导](opensource/screenshots/01_wizard.jpeg)
+![已连接](opensource/screenshots/07_connected.jpeg)
 
 ## 简介
 
