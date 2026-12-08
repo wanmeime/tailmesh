@@ -73,7 +73,7 @@ hdc uninstall com.tailmesh.app
 
 ```bash
 # 1. 克隆仓库
-git clone https://github.com/your-username/TailMesh.git
+git clone https://github.com/wanmeime/tailmesh.git
 cd TailMesh
 
 # 2. 安装依赖
@@ -151,5 +151,5 @@ A: 已在 v1.0.0 修复。如果仍出现问题，请提交 Issue。
 
 ## 技术支持
 
-- GitHub Issues：[提交反馈](https://github.com/your-username/TailMesh/issues)
+- GitHub Issues：[提交反馈](https://github.com/wanmeime/tailmesh/issues)
 - 邮箱：jiaoduan@126.com

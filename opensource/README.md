@@ -34,7 +34,7 @@ hdc install TailMesh-1.0.0.hap
 ### 从源码编译
 
 ```bash
-git clone https://github.com/your-username/TailMesh.git
+git clone https://github.com/wanmeime/tailmesh.git
 cd TailMesh
 hvigorw.bat assembleHap -p product=default -p buildMode=release
 hdc install entry/build/default/outputs/default/entry-default-signed.hap
@@ -114,7 +114,7 @@ TailMesh 是独立开发的第三方客户端，与 Tailscale 官方客户端无
 ## 联系方式
 
 - 邮箱：jiaoduan@126.com
-- Issue：[GitHub Issues](https://github.com/your-username/TailMesh/issues)
+- Issue：[GitHub Issues](https://github.com/wanmeime/tailmesh/issues)
 
 ## Roadmap
 
